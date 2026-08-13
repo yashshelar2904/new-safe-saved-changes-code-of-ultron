@@ -62,13 +62,13 @@ def _get_api_key() -> str:
 def _load_system_prompt() -> str:
     try:
         prompt_text = PROMPT_PATH.read_text(encoding="utf-8")
-        # Override any references to JARVIS with ULTRON
-        prompt_text = prompt_text.replace("JARVIS", "ULTRON").replace("Jarvis", "Ultron")
+        # Override any references to JARVIS with ALTRON
+        prompt_text = prompt_text.replace("JARVIS", "ALTRON").replace("Jarvis", "ALTRON")
         return prompt_text
     except Exception:
         return (
-            "You are ULTRON, an advanced, autonomous AI system. "
-            "Your name is ULTRON. Always identify yourself as ULTRON. "
+            "You are ALTRON, an advanced, autonomous AI system. "
+            "Your name is ALTRON. Always identify yourself as ALTRON. "
             "Be concise, direct, and always use provided tools when necessary."
         )
 
@@ -453,13 +453,13 @@ class JarvisLive:
 
         # Bind UI callbacks
         self.ui.on_text_command = self._on_text_command
-        self.ui.on_refresh = self.restart_ultron
+        self.ui.on_refresh = self.restart_ALTRON
         if hasattr(self.ui, "window"):
-            self.ui.window.on_refresh = self.restart_ultron
+            self.ui.window.on_refresh = self.restart_ALTRON
 
-    def restart_ultron(self):
-        """Safely resets audio queues and unlocks ULTRON if stuck."""
-        print("[SYS] 🔄 Refreshing ULTRON...")
+    def restart_ALTRON(self):
+        """Safely resets audio queues and unlocks ALTRON if stuck."""
+        print("[SYS] 🔄 Refreshing ALTRON...")
         self.set_speaking(False)
 
         if self.audio_in_queue:
@@ -481,7 +481,7 @@ class JarvisLive:
         elif hasattr(self.ui, "window") and hasattr(self.ui.window, "write_log"):
             self.ui.window.write_log("SYS: System refreshed & queues cleared.")
 
-        print("[SYS] ✅ ULTRON refreshed successfully.")
+        print("[SYS] ✅ ALTRON refreshed successfully.")
 
     def _on_text_command(self, text: str):
         if not text.strip():
@@ -490,7 +490,7 @@ class JarvisLive:
         print(f"[UI] 💬 User text input: {text}")
 
         if not self._loop or not self.session:
-            print("[ULTRON] ⚠️ Session not ready yet.")
+            print("[ALTRON] ⚠️ Session not ready yet.")
             if hasattr(self.ui, "write_log"):
                 self.ui.write_log("SYS: Connection not ready yet. Please wait...")
             return
@@ -503,7 +503,7 @@ class JarvisLive:
                     end_of_turn=True
                 )
             except Exception as e:
-                print(f"[ULTRON] ❌ Failed to send text: {e}")
+                print(f"[ALTRON] ❌ Failed to send text: {e}")
                 if hasattr(self.ui, "write_log"):
                     self.ui.write_log(f"ERR: Failed to send text — {e}")
 
@@ -527,7 +527,7 @@ class JarvisLive:
                     end_of_turn=True
                 )
             except Exception as e:
-                print(f"[ULTRON] ❌ Speak failed: {e}")
+                print(f"[ALTRON] ❌ Speak failed: {e}")
 
         asyncio.run_coroutine_threadsafe(_speak(), self._loop)
 
@@ -552,11 +552,11 @@ class JarvisLive:
             f"Use this to calculate exact times for reminders.\n\n"
         )
 
-        # Enforce ULTRON Identity & Language
+        # Enforce ALTRON Identity & Language
         identity_instruction = (
             "[IDENTITY & LANGUAGE RULE]\n"
-            "Your name is ULTRON. You are NOT JARVIS.\n"
-            "Whenever asked for your name or identity, you must state that you are ULTRON.\n"
+            "Your name is ALTRON. You are NOT JARVIS.\n"
+            "Whenever asked for your name or identity, you must state that you are ALTRON.\n"
             "Always respond clearly in English unless explicitly asked to speak another language.\n\n"
         )
 
@@ -584,7 +584,7 @@ class JarvisLive:
         name = fc.name
         args = dict(fc.args or {})
 
-        print(f"[ULTRON] 🔧 {name} {args}")
+        print(f"[ALTRON] 🔧 {name} {args}")
         self.ui.set_state("THINKING")
 
         if name == "save_memory":
@@ -712,7 +712,7 @@ class JarvisLive:
         if not getattr(self.ui, "muted", False):
             self.ui.set_state("LISTENING")
 
-        print(f"[ULTRON] 📤 {name} → {str(result)[:80]}")
+        print(f"[ALTRON] 📤 {name} → {str(result)[:80]}")
 
         return types.FunctionResponse(
             id=fc.id, name=name,
@@ -726,17 +726,17 @@ class JarvisLive:
                 try:
                     await self.session.send(input=msg)
                 except Exception as e:
-                    print(f"[ULTRON] ❌ Audio stream error: {e}")
+                    print(f"[ALTRON] ❌ Audio stream error: {e}")
             self.out_queue.task_done()
 
     async def _listen_audio(self):
-        print("[ULTRON] 🎤 Mic started")
+        print("[ALTRON] 🎤 Mic started")
         loop = asyncio.get_event_loop()
 
         def callback(indata, frames, time_info, status):
             with self._speaking_lock:
-                ultron_speaking = self._is_speaking
-            if not ultron_speaking and not getattr(self.ui, "muted", False):
+                ALTRON_speaking = self._is_speaking
+            if not ALTRON_speaking and not getattr(self.ui, "muted", False):
                 data = indata.tobytes()
                 loop.call_soon_threadsafe(
                     self.out_queue.put_nowait,
@@ -751,15 +751,15 @@ class JarvisLive:
                 blocksize=CHUNK_SIZE,
                 callback=callback,
             ):
-                print("[ULTRON] 🎤 Mic stream open")
+                print("[ALTRON] 🎤 Mic stream open")
                 while True:
                     await asyncio.sleep(0.1)
         except Exception as e:
-            print(f"[ULTRON] ❌ Mic error: {e}")
+            print(f"[ALTRON] ❌ Mic error: {e}")
             raise
 
     async def _receive_audio(self):
-        print("[ULTRON] 👂 Recv started")
+        print("[ALTRON] 👂 Recv started")
         out_buf, in_buf = [], []
 
         try:
@@ -793,7 +793,7 @@ class JarvisLive:
 
                             full_out = " ".join(out_buf).strip()
                             if full_out and hasattr(self.ui, "write_log"):
-                                self.ui.write_log(f"Ultron: {full_out}")
+                                self.ui.write_log(f"ALTRON: {full_out}")
                             out_buf = []
 
                             if full_in and len(full_in) > 5:
@@ -806,7 +806,7 @@ class JarvisLive:
                     if response.tool_call:
                         fn_responses = []
                         for fc in response.tool_call.function_calls:
-                            print(f"[ULTRON] 📞 {fc.name}")
+                            print(f"[ALTRON] 📞 {fc.name}")
                             fr = await self._execute_tool(fc)
                             fn_responses.append(fr)
                         await self.session.send_tool_response(
@@ -814,7 +814,7 @@ class JarvisLive:
                         )
 
         except Exception as e:
-            print(f"[ULTRON] ❌ Recv error: {e}")
+            print(f"[ALTRON] ❌ Recv error: {e}")
             traceback.print_exc()
             raise
 
@@ -825,13 +825,13 @@ class JarvisLive:
             await asyncio.sleep(0.5)
             if self._is_speaking:
                 if self.audio_in_queue and self.audio_in_queue.empty() and (time.time() - last_chunk_time > 1.5):
-                    print("[ULTRON] ⏱️ Watchdog: Auto-recovering state to LISTENING...")
+                    print("[ALTRON] ⏱️ Watchdog: Auto-recovering state to LISTENING...")
                     self.set_speaking(False)
             else:
                 last_chunk_time = time.time()
 
     async def _play_audio(self):
-        print("[ULTRON] 🔊 Play started")
+        print("[ALTRON] 🔊 Play started")
 
         stream = sd.RawOutputStream(
             samplerate=RECEIVE_SAMPLE_RATE,
@@ -852,7 +852,7 @@ class JarvisLive:
                     self.set_speaking(False)
 
         except Exception as e:
-            print(f"[ULTRON] ❌ Play error: {e}")
+            print(f"[ALTRON] ❌ Play error: {e}")
             raise
         finally:
             self.set_speaking(False)
@@ -867,7 +867,7 @@ class JarvisLive:
 
         while True:
             try:
-                print("[ULTRON] ⚡ Connecting...")
+                print("[ALTRON] ⚡ Connecting...")
                 self.ui.set_state("THINKING")
                 config = self._build_config()
 
@@ -881,10 +881,10 @@ class JarvisLive:
                 ):
                     self.session = session
 
-                    print("[ULTRON] 🟢 Connected!")
+                    print("[ALTRON] 🟢 Connected!")
                     self.ui.set_state("LISTENING")
                     if hasattr(self.ui, "write_log"):
-                        self.ui.write_log("SYS: ULTRON online & listening...")
+                        self.ui.write_log("SYS: ALTRON online & listening...")
 
                     tg.create_task(self._send_realtime())
                     tg.create_task(self._listen_audio())
@@ -893,7 +893,7 @@ class JarvisLive:
                     tg.create_task(self._speaking_watchdog())  # Launch watchdog task
 
             except Exception as e:
-                print(f"[ULTRON] ⚠️ {e}")
+                print(f"[ALTRON] ⚠️ {e}")
                 traceback.print_exc()
                 if hasattr(self.ui, "write_log"):
                     self.ui.write_log(f"ERR: Connection error ({e}). Retrying in 3s...")
@@ -901,7 +901,7 @@ class JarvisLive:
             self.session = None
             self.set_speaking(False)
             self.ui.set_state("THINKING")
-            print("[ULTRON] 🔄 Reconnecting in 3s...")
+            print("[ALTRON] 🔄 Reconnecting in 3s...")
             await asyncio.sleep(3)
 
 
@@ -921,7 +921,7 @@ def main():
 
     def runner():
         try:
-            print("[SYS] 🚀 Starting ULTRON engine thread...")
+            print("[SYS] 🚀 Starting ALTRON engine thread...")
             key = _get_api_key()
             if not key and hasattr(ui, "wait_for_api_key"):
                 ui.wait_for_api_key()

@@ -26,7 +26,7 @@ class VoiceWorker:
         )
         
         with self.stream:
-            print("[ULTRON] 🎙️ Microphone active & listening...")
+            print("[ALTRON] 🎙️ Microphone active & listening...")
             while True:
                 await asyncio.sleep(1)
 
@@ -40,5 +40,5 @@ class VoiceWorker:
                         input={"data": data, "mime_type": "audio/pcm"}
                     )
                 except Exception as e:
-                    print(f"[ULTRON] ❌ Audio stream error: {e}")
+                    print(f"[ALTRON] ❌ Audio stream error: {e}")
             self.audio_in_queue.task_done()

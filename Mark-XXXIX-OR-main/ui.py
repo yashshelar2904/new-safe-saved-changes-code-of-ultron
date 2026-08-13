@@ -37,36 +37,36 @@ BASE_DIR   = _base_dir()
 CONFIG_DIR = BASE_DIR / "config"
 API_FILE   = CONFIG_DIR / "api_keys.json"
 
-_DEFAULT_W, _DEFAULT_H = 980, 700
-_MIN_W,     _MIN_H     = 820, 580
-_LEFT_W  = 148
-_RIGHT_W = 340
+_DEFAULT_W, _DEFAULT_H = 1080, 750
+_MIN_W,     _MIN_H     = 880, 620
+_LEFT_W  = 160
+_RIGHT_W = 360
 
 _OS = platform.system()
 
 
 class C:
-    BG        = "#00060a"
-    PANEL     = "#010d14"
-    PANEL2    = "#010f18"
-    BORDER    = "#0d3347"
-    BORDER_B  = "#1a5c7a"
-    BORDER_A  = "#0f4060"
-    PRI       = "#00d4ff"
-    PRI_DIM   = "#007a99"
-    PRI_GHO   = "#001f2e"
-    ACC       = "#ff6b00"
+    BG        = "#000408"
+    PANEL     = "#010e1a"
+    PANEL2    = "#011627"
+    BORDER    = "#08415c"
+    BORDER_B  = "#00f0ff"
+    BORDER_A  = "#0f5b7a"
+    PRI       = "#00f0ff"
+    PRI_DIM   = "#0088aa"
+    PRI_GHO   = "#002b3d"
+    ACC       = "#ff5500"
     ACC2      = "#ffcc00"
-    GREEN     = "#00ff88"
-    GREEN_D   = "#00aa55"
-    RED       = "#ff3355"
-    MUTED_C   = "#ff3366"
-    TEXT      = "#8ffcff"
-    TEXT_DIM  = "#3a8a9a"
-    TEXT_MED  = "#5ab8cc"
-    WHITE     = "#d8f8ff"
-    DARK      = "#000d14"
-    BAR_BG    = "#011520"
+    GREEN     = "#00ff99"
+    GREEN_D   = "#00b36b"
+    RED       = "#ff2a55"
+    MUTED_C   = "#ff1a53"
+    TEXT      = "#b3ffff"
+    TEXT_DIM  = "#2a7585"
+    TEXT_MED  = "#40e0ff"
+    WHITE     = "#f0ffff"
+    DARK      = "#000810"
+    BAR_BG    = "#001826"
 
 
 def qcol(h: str, a: int = 255) -> QColor:
@@ -163,7 +163,7 @@ class HudCanvas(QWidget):
     def __init__(self, face_path: str, parent=None):
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
-        self.setMinimumSize(300, 300)
+        self.setMinimumSize(320, 320)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
         self.muted    = False
@@ -173,8 +173,8 @@ class HudCanvas(QWidget):
         self._tick       = 0
         self._scale      = 1.0
         self._tgt_scale  = 1.0
-        self._halo       = 55.0
-        self._tgt_halo   = 55.0
+        self._halo       = 60.0
+        self._tgt_halo   = 60.0
         self._last_t     = time.time()
         self._scan       = 0.0
         self._scan2      = 180.0
@@ -212,45 +212,45 @@ class HudCanvas(QWidget):
         now = time.time()
         if now - self._last_t > (0.12 if self.speaking else 0.5):
             if self.speaking:
-                self._tgt_scale = random.uniform(1.06, 1.14)
-                self._tgt_halo  = random.uniform(145, 190)
+                self._tgt_scale = random.uniform(1.08, 1.16)
+                self._tgt_halo  = random.uniform(150, 210)
             elif self.muted:
                 self._tgt_scale = random.uniform(0.998, 1.002)
                 self._tgt_halo  = random.uniform(15, 28)
             else:
                 self._tgt_scale = random.uniform(1.001, 1.008)
-                self._tgt_halo  = random.uniform(48, 68)
+                self._tgt_halo  = random.uniform(50, 75)
             self._last_t = now
 
         sp = 0.38 if self.speaking else 0.15
         self._scale += (self._tgt_scale - self._scale) * sp
         self._halo  += (self._tgt_halo  - self._halo)  * sp
 
-        speeds = [1.3, -0.9, 2.0] if self.speaking else [0.55, -0.35, 0.9]
+        speeds = [1.5, -1.0, 2.2] if self.speaking else [0.6, -0.4, 1.0]
         for i, spd in enumerate(speeds):
             self._rings[i] = (self._rings[i] + spd) % 360
 
-        self._scan  = (self._scan  + (3.0 if self.speaking else 1.3)) % 360
-        self._scan2 = (self._scan2 + (-2.0 if self.speaking else -0.75)) % 360
+        self._scan  = (self._scan  + (3.5 if self.speaking else 1.5)) % 360
+        self._scan2 = (self._scan2 + (-2.2 if self.speaking else -0.8)) % 360
 
         fw  = min(self.width(), self.height())
         lim = fw * 0.74
-        spd = 4.2 if self.speaking else 2.0
+        spd = 4.5 if self.speaking else 2.2
         self._pulses = [r + spd for r in self._pulses if r + spd < lim]
-        if len(self._pulses) < 3 and random.random() < (0.07 if self.speaking else 0.025):
+        if len(self._pulses) < 3 and random.random() < (0.08 if self.speaking else 0.03):
             self._pulses.append(0.0)
 
-        if self.speaking and random.random() < 0.28:
+        if self.speaking and random.random() < 0.32:
             cx, cy = self.width() / 2, self.height() / 2
             ang = random.uniform(0, 2 * math.pi)
             r_s = fw * 0.28
             self._particles.append([
                 cx + math.cos(ang) * r_s, cy + math.sin(ang) * r_s,
-                math.cos(ang) * random.uniform(0.9, 2.4),
-                math.sin(ang) * random.uniform(0.9, 2.4) - 0.4, 1.0,
+                math.cos(ang) * random.uniform(1.0, 2.6),
+                math.sin(ang) * random.uniform(1.0, 2.6) - 0.4, 1.0,
             ])
         self._particles = [
-            [p[0]+p[2], p[1]+p[3], p[2]*0.97, p[3]*0.97, p[4]-0.028]
+            [p[0]+p[2], p[1]+p[3], p[2]*0.97, p[3]*0.97, p[4]-0.025]
             for p in self._particles if p[4] > 0
         ]
 
@@ -270,32 +270,32 @@ class HudCanvas(QWidget):
         fw = min(W, H)
 
         p.setPen(QPen(qcol(C.PRI_GHO), 1))
-        for x in range(0, W, 48):
-            for y in range(0, H, 48):
+        for x in range(0, W, 40):
+            for y in range(0, H, 40):
                 p.drawPoint(x, y)
 
         r_face = fw * 0.31
 
         for i in range(10):
-            r   = r_face * (1.8 - i * 0.08)
+            r   = r_face * (1.85 - i * 0.08)
             frc = 1.0 - i / 10
-            a   = max(0, min(255, int(self._halo * 0.085 * frc)))
+            a   = max(0, min(255, int(self._halo * 0.09 * frc)))
             col = qcol(C.MUTED_C if self.muted else C.PRI, a)
             p.setPen(QPen(col, 1.5)); p.setBrush(Qt.BrushStyle.NoBrush)
             p.drawEllipse(QRectF(cx - r, cy - r, r * 2, r * 2))
 
         for pr in self._pulses:
-            a   = max(0, int(230 * (1.0 - pr / (fw * 0.74))))
+            a   = max(0, int(240 * (1.0 - pr / (fw * 0.74))))
             col = qcol(C.MUTED_C if self.muted else C.PRI, a)
             p.setPen(QPen(col, 1.5)); p.setBrush(Qt.BrushStyle.NoBrush)
             p.drawEllipse(QRectF(cx - pr, cy - pr, pr * 2, pr * 2))
 
         for idx, (r_frac, w_r, arc_l, gap) in enumerate(
-            [(0.48, 3, 115, 78), (0.40, 2, 78, 55), (0.32, 1, 56, 40)]
+            [(0.48, 3, 120, 60), (0.40, 2, 85, 45), (0.32, 1.5, 60, 30)]
         ):
             ring_r = fw * r_frac
             base   = self._rings[idx]
-            a_val  = max(0, min(255, int(self._halo * (1.0 - idx * 0.18))))
+            a_val  = max(0, min(255, int(self._halo * (1.0 - idx * 0.15))))
             col    = qcol(C.MUTED_C if self.muted else C.PRI, a_val)
             p.setPen(QPen(col, w_r)); p.setBrush(Qt.BrushStyle.NoBrush)
             angle = base
@@ -305,8 +305,8 @@ class HudCanvas(QWidget):
                 angle += arc_l + gap
 
         sr = fw * 0.50
-        sa = min(255, int(self._halo * 1.5))
-        ex = 75 if self.speaking else 44
+        sa = min(255, int(self._halo * 1.6))
+        ex = 80 if self.speaking else 48
         p.setPen(QPen(qcol(C.MUTED_C if self.muted else C.PRI, sa), 2.5))
         p.setBrush(Qt.BrushStyle.NoBrush)
         srect = QRectF(cx - sr, cy - sr, sr * 2, sr * 2)
@@ -315,7 +315,7 @@ class HudCanvas(QWidget):
         p.drawArc(srect, int(self._scan2 * 16), int(ex * 16))
 
         t_out, t_in = fw * 0.497, fw * 0.474
-        p.setPen(QPen(qcol(C.PRI, 140), 1))
+        p.setPen(QPen(qcol(C.PRI, 160), 1))
         for deg in range(0, 360, 10):
             rad = math.radians(deg)
             inn = t_in if deg % 30 == 0 else t_in + 6
@@ -324,15 +324,15 @@ class HudCanvas(QWidget):
                 QPointF(cx + inn  * math.cos(rad), cy - inn  * math.sin(rad)),
             )
 
-        ch_r, gap_h = fw * 0.51, fw * 0.16
-        p.setPen(QPen(qcol(C.PRI, int(self._halo * 0.5)), 1))
+        ch_r, gap_h = fw * 0.52, fw * 0.15
+        p.setPen(QPen(qcol(C.PRI, int(self._halo * 0.6)), 1))
         p.drawLine(QPointF(cx - ch_r, cy), QPointF(cx - gap_h, cy))
         p.drawLine(QPointF(cx + gap_h, cy), QPointF(cx + ch_r, cy))
         p.drawLine(QPointF(cx, cy - ch_r), QPointF(cx, cy - gap_h))
         p.drawLine(QPointF(cx, cy + gap_h), QPointF(cx, cy + ch_r))
 
-        bl = 24
-        bc = qcol(C.PRI, 210)
+        bl = 26
+        bc = qcol(C.PRI, 230)
         hl, hr = cx - fw // 2, cx + fw // 2
         ht, hb = cy - fw // 2, cy + fw // 2
         p.setPen(QPen(bc, 2))
@@ -340,7 +340,6 @@ class HudCanvas(QWidget):
             p.drawLine(QPointF(bx, by), QPointF(bx + dx * bl, by))
             p.drawLine(QPointF(bx, by), QPointF(bx, by + dy * bl))
 
-        # Face / Center Text
         if self._face_px:
             fsz    = int(fw * 0.62 * self._scale)
             scaled = self._face_px.scaled(
@@ -351,18 +350,18 @@ class HudCanvas(QWidget):
             p.drawPixmap(int(cx - fsz / 2), int(cy - fsz / 2), scaled)
         else:
             orb_r = int(fw * 0.27 * self._scale)
-            oc    = (200, 0, 50) if self.muted else (0, 60, 110)
+            oc    = (230, 0, 60) if self.muted else (0, 80, 150)
             for i in range(8, 0, -1):
                 r2  = int(orb_r * i / 8)
                 frc = i / 8
-                a   = max(0, min(255, int(self._halo * 1.1 * frc)))
+                a   = max(0, min(255, int(self._halo * 1.2 * frc)))
                 p.setBrush(QBrush(QColor(int(oc[0]*frc), int(oc[1]*frc), int(oc[2]*frc), a)))
                 p.setPen(Qt.PenStyle.NoPen)
                 p.drawEllipse(QRectF(cx - r2, cy - r2, r2 * 2, r2 * 2))
-            p.setPen(QPen(qcol(C.PRI, min(255, int(self._halo * 2))), 1))
-            p.setFont(QFont("Courier New", 13, QFont.Weight.Bold))
-            p.drawText(QRectF(cx - 80, cy - 14, 160, 28),
-                       Qt.AlignmentFlag.AlignCenter, "U.L.T.R.O.N")
+            p.setPen(QPen(qcol(C.PRI, min(255, int(self._halo * 2.2))), 1))
+            p.setFont(QFont("Courier New", 14, QFont.Weight.Bold))
+            p.drawText(QRectF(cx - 90, cy - 14, 180, 28),
+                       Qt.AlignmentFlag.AlignCenter, "A.L.T.R.O.N")
 
         for pt in self._particles:
             a = max(0, min(255, int(pt[4] * 255)))
@@ -393,18 +392,18 @@ class HudCanvas(QWidget):
         p.drawText(QRectF(0, sy, W, 26), Qt.AlignmentFlag.AlignCenter, txt)
 
         wy = sy + 30
-        N, bw = 36, 8
+        N, bw = 40, 8
         wx0 = (W - N * bw) / 2
         for i in range(N):
             if self.muted:
                 hgt, cl = 2, qcol(C.MUTED_C)
             elif self.speaking:
-                hgt = random.randint(3, 20)
+                hgt = random.randint(4, 22)
                 cl  = qcol(C.PRI) if hgt > 12 else qcol(C.PRI_DIM)
             else:
-                hgt = int(3 + 2 * math.sin(self._tick * 0.09 + i * 0.6))
+                hgt = int(3 + 3 * math.sin(self._tick * 0.1 + i * 0.5))
                 cl  = qcol(C.BORDER_B)
-            p.fillRect(QRectF(wx0 + i * bw, wy + 20 - hgt, bw - 1, hgt), cl)
+            p.fillRect(QRectF(wx0 + i * bw, wy + 22 - hgt, bw - 1, hgt), cl)
 
 class MetricBar(QWidget):
     def __init__(self, label: str, color: str = C.PRI, parent=None):
@@ -512,7 +511,7 @@ class LogWidget(QTextEdit):
         self._pos    = 0
         tl = self._text.lower()
         if   tl.startswith("you:"):    self._tag = "you"
-        elif tl.startswith("ultron:"): self._tag = "ai"
+        elif tl.startswith("ALTRON:"): self._tag = "ai"
         elif tl.startswith("file:"):   self._tag = "file"
         elif "err" in tl:              self._tag = "err"
         else:                          self._tag = "sys"
@@ -546,7 +545,7 @@ class LogWidget(QTextEdit):
             QTimer.singleShot(20, self._next)
 
 _FILE_ICONS = {
-    "image":   ("🖼", "#00d4ff"), "video":   ("🎬", "#ff6b00"),
+    "image":   ("🖼", "#00f0ff"), "video":   ("🎬", "#ff6b00"),
     "audio":   ("🎵", "#cc44ff"), "pdf":     ("📄", "#ff4444"),
     "word":    ("📝", "#4488ff"), "excel":   ("📊", "#44bb44"),
     "code":    ("💻", "#ffcc00"), "archive": ("📦", "#ff8844"),
@@ -638,7 +637,7 @@ class FileDropZone(QWidget):
 
     def _browse(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "Select a file for ULTRON", str(Path.home()),
+            self, "Select a file for ALTRON", str(Path.home()),
             "All Files (*.*);;"
             "Images (*.jpg *.jpeg *.png *.gif *.webp *.bmp *.svg);;"
             "Documents (*.pdf *.docx *.txt *.md *.pptx);;"
@@ -793,7 +792,7 @@ class SetupOverlay(QWidget):
             return w
 
         layout.addWidget(_lbl("◈  INITIALISATION REQUIRED", 13, True))
-        layout.addWidget(_lbl("Configure U.L.T.R.O.N. before first boot.", 9, color=C.PRI_DIM))
+        layout.addWidget(_lbl("Configure A.L.T.R.O.N. before first boot.", 9, color=C.PRI_DIM))
         layout.addSpacing(6)
 
         sep = QFrame(); sep.setFrameShape(QFrame.Shape.HLine)
@@ -920,7 +919,7 @@ class MainWindow(QMainWindow):
 
     def __init__(self, face_path: str):
         super().__init__()
-        self.setWindowTitle("PCCOER AIOS — U.L.T.R.O.N.")
+        self.setWindowTitle("PCCOER AIOS — A.L.T.R.O.N.")
         self.setMinimumSize(_MIN_W, _MIN_H)
         self.resize(_DEFAULT_W, _DEFAULT_H)
 
@@ -1047,7 +1046,7 @@ class MainWindow(QMainWindow):
 
     def _build_header(self) -> QWidget:
         w = QWidget()
-        w.setFixedHeight(56)
+        w.setFixedHeight(58)
         w.setStyleSheet(f"background: {C.DARK}; border-bottom: 1px solid {C.BORDER_B};")
         lay = QHBoxLayout(w)
         lay.setContentsMargins(18, 0, 18, 0)
@@ -1058,18 +1057,15 @@ class MainWindow(QMainWindow):
             l.setStyleSheet(f"color: {color}; background: transparent;")
             return l
 
-        # Top Left Badge
-        lay.addWidget(_badge("PCCOER AIOS U.L.T.R.O.N.", C.PRI))
+        lay.addWidget(_badge("PCCOER AIOS A.L.T.R.O.N.", C.PRI))
         lay.addStretch()
 
         mid = QVBoxLayout(); mid.setSpacing(1)
-        # Main Center Header Title
-        title = QLabel("PCCOER AIOS U.L.T.R.O.N.")
+        title = QLabel("PCCOER AIOS A.L.T.R.O.N.")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title.setFont(QFont("Courier New", 17, QFont.Weight.Bold))
+        title.setFont(QFont("Courier New", 18, QFont.Weight.Bold))
         title.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         mid.addWidget(title)
-        
         sub = QLabel("Autonomous Intelligence & Operating System")
         sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
         sub.setFont(QFont("Courier New", 7))
@@ -1153,7 +1149,7 @@ class MainWindow(QMainWindow):
         for txt, col in [
             ("AI CORE\nACTIVE",     C.GREEN),
             ("SEC\nCLEARED",        C.PRI),
-            ("PROTOCOL\nXXXVIII",   C.TEXT_DIM),
+            ("ALTRON\nCORE V2",     C.TEXT_MED),
         ]:
             lbl = QLabel(txt)
             lbl.setFont(QFont("Courier New", 7, QFont.Weight.Bold))
@@ -1265,12 +1261,12 @@ class MainWindow(QMainWindow):
 
     def _build_footer(self) -> QWidget:
         w = QWidget()
-        w.setFixedHeight(22)
+        w.setFixedHeight(26)
         w.setStyleSheet(f"background: {C.DARK}; border-top: 1px solid {C.BORDER};")
-        lay = QHBoxLayout(w); lay.setContentsMargins(14, 0, 14, 0)
+        lay = QHBoxLayout(w); lay.setContentsMargins(16, 0, 16, 0)
 
         def _fl(txt, color=C.TEXT_MED):
-            l = QLabel(txt); l.setFont(QFont("Courier New", 7))
+            l = QLabel(txt); l.setFont(QFont("Courier New", 7, QFont.Weight.Bold))
             l.setStyleSheet(f"color: {color}; background: transparent;")
             return l
 
@@ -1278,7 +1274,7 @@ class MainWindow(QMainWindow):
         lay.addStretch()
         lay.addWidget(_fl("DEVELOPED BY YASH, OMKAR & ARSLAN", C.PRI))
         lay.addStretch()
-        lay.addWidget(_fl("PCCOER AIOS · ULTRON CORE", C.PRI_DIM))
+        lay.addWidget(_fl("PCCOER AIOS · ALTRON CORE", C.TEXT_MED))
         return w
 
     def _on_file_selected(self, path: str):
@@ -1287,7 +1283,7 @@ class MainWindow(QMainWindow):
         cat  = _file_category(p)
         icon, _ = _FILE_ICONS.get(cat, _FILE_ICONS["unknown"])
         size = _fmt_size(p.stat().st_size)
-        self._file_hint.setText(f"{icon}  {p.name}  ·  {size}  ·  Tell ULTRON what to do with it")
+        self._file_hint.setText(f"{icon}  {p.name}  ·  {size}  ·  Tell ALTRON what to do with it")
         self._log.append_log(f"FILE: {p.name} ({size}) loaded")
         if self.on_text_command:
             msg = (
@@ -1378,7 +1374,7 @@ class MainWindow(QMainWindow):
             self._overlay.hide()
             self._overlay = None
         self._apply_state("LISTENING")
-        self._log.append_log(f"SYS: Initialised. OS={os_name.upper()}. ULTRON online.")
+        self._log.append_log(f"SYS: Initialised. OS={os_name.upper()}. ALTRON online.")
 
 class _RootShim:
     def __init__(self, app: QApplication):

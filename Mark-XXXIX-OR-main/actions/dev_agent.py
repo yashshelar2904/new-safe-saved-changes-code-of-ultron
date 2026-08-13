@@ -5,10 +5,6 @@ import re
 import time
 from pathlib import Path
 
-# Add project root to path to allow importing or_client
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from or_client import client as or_client
-
 
 def get_base_dir():
     if getattr(sys, "frozen", False):
@@ -20,8 +16,9 @@ BASE_DIR         = get_base_dir()
 API_CONFIG_PATH  = BASE_DIR / "config" / "api_keys.json"
 PROJECTS_DIR     = Path.home() / "Desktop" / "JarvisProjects"
 MAX_FIX_ATTEMPTS = 5
-MODEL_PLANNER    = "gemini-2.5-flash"
-MODEL_WRITER     = "gemini-2.5-flash"
+MODEL_PLANNER = "gemini-2.0-flash"
+MODEL_WRITER  = "gemini-2.0-flash"
+
 
 def _get_api_key() -> str:
     with open(API_CONFIG_PATH, "r", encoding="utf-8") as f:
@@ -96,6 +93,7 @@ def _has_error(output: str, run_command: str) -> bool:
     error_type = _classify_error(output)
     return error_type != "none"
 
+
 class RateLimitError(Exception):
     pass
 
@@ -106,13 +104,9 @@ def _plan_project(description: str, language: str) -> dict:
     prompt = f"""You are a senior software architect. Create a minimal, complete file plan for this project.
 
 Language: {language}
-    system_prompt = "You are a senior software architect. Create a minimal, complete file plan for this project. Return ONLY valid JSON — no markdown, no explanation."
-    user_prompt = f"""Language: {language}
 Description: {description}
 
 Return ONLY valid JSON — no markdown, no explanation:
-Your output must be a JSON object with this exact structure:
-```json
 {{
   "project_name": "snake_case_name",
   "entry_point": "main.py",
@@ -132,7 +126,6 @@ Your output must be a JSON object with this exact structure:
   "dependencies": ["requests"]
 }}
 
-```
 Critical rules:
 1. List files in DEPENDENCY ORDER — files with no imports come first, entry point comes last.
 2. The "imports" field must list every other project module this file imports (dot-notation, e.g. "utils.helpers").
@@ -140,7 +133,6 @@ Critical rules:
 4. Entry point must be in the files list.
 5. Use relative paths only (e.g. "utils/helpers.py", not absolute paths).
 6. Standard library modules (os, sys, json, etc.) do NOT go in "dependencies".
-"""
 
 JSON:"""
 
@@ -154,9 +146,7 @@ JSON:"""
         if _is_rate_limit(e):
             raise RateLimitError(str(e))
         raise
-        return or_client.chat_json(prompt=user_prompt, system=system_prompt)
-    except (ValueError, RuntimeError) as e:
-        raise ValueError(f"Planning failed. The AI architect returned invalid data. {e}")
+
 
 def _write_file(
     file_info: dict,
@@ -202,8 +192,6 @@ JS/TS-specific rules:
 - Handle promise rejections with try/catch in async functions."""
 
     prompt = f"""You are a senior {language} developer writing production-quality code for a real project.
-    system_prompt = f"You are a senior {language} developer writing production-quality code for a real project."
-    user_prompt = f"""Project goal: {project_description}
 
 Project goal: {project_description}
 
@@ -231,8 +219,6 @@ Code for {file_path}:"""
     try:
         response = model.generate_content(prompt)
         code = _strip_fences(response.text)
-        code = or_client.chat(prompt=user_prompt, system=system_prompt)
-        code = _strip_fences(code)
 
         full_path = project_dir / file_path
         full_path.parent.mkdir(parents=True, exist_ok=True)
@@ -245,7 +231,7 @@ Code for {file_path}:"""
         if _is_rate_limit(e):
             raise RateLimitError(str(e))
         raise
-        raise RuntimeError(f"Code generation failed for {file_path}: {e}")
+
 
 def _install_dependencies(dependencies: list[str], project_dir: Path) -> str:
     if not dependencies:
@@ -282,6 +268,7 @@ def _install_dependencies(dependencies: list[str], project_dir: Path) -> str:
     except Exception as e:
         return f"Install error (non-fatal): {e}"
 
+
 def _open_vscode(project_dir: Path) -> bool:
     vscode_candidates = [
         "code",
@@ -302,6 +289,7 @@ def _open_vscode(project_dir: Path) -> bool:
         except Exception:
             continue
     return False
+
 
 def _run_project(run_command: str, project_dir: Path, timeout: int = 30) -> str:
     print(f"[DevAgent] 🚀 Running: {run_command}")
@@ -336,8 +324,8 @@ def _run_project(run_command: str, project_dir: Path, timeout: int = 30) -> str:
     except Exception as e:
         return f"Run error: {e}"
 
+
 def _try_auto_install(error_output: str, project_dir: Path) -> bool:
-    """ModuleNotFoundError varsa eksik paketi otomatik kurmaya çalışır."""
     pattern = re.compile(
         r"No module named ['\"]([a-zA-Z0-9_\-\.]+)['\"]", re.IGNORECASE
     )
@@ -357,6 +345,7 @@ def _try_auto_install(error_output: str, project_dir: Path) -> bool:
         return result.returncode == 0
     except Exception:
         return False
+
 
 def _fix_files(
     error_output: str,
@@ -402,8 +391,6 @@ def _fix_files(
         ) else ""
 
         prompt = f"""You are an expert {language} debugger. Fix the broken file below.
-        system_prompt = f"You are an expert {language} debugger. Fix the broken file below."
-        user_prompt = f"""Project goal: {project_description}
 
 Project goal: {project_description}
 
@@ -434,8 +421,6 @@ Fixed code for {fix_path}:"""
         try:
             response = model.generate_content(prompt)
             fixed = _strip_fences(response.text)
-            fixed = or_client.chat(prompt=user_prompt, system=system_prompt)
-            fixed = _strip_fences(fixed)
 
             full_path = project_dir / fix_path
             full_path.parent.mkdir(parents=True, exist_ok=True)
@@ -448,9 +433,9 @@ Fixed code for {fix_path}:"""
             if _is_rate_limit(e):
                 raise RateLimitError(str(e))
             print(f"[DevAgent] ⚠️ Could not fix {fix_path}: {e}")
-            print(f"[DevAgent] ⚠️ Could not fix {fix_path} using AI: {e}")
 
     return updated_codes
+
 
 def _build_project(
     description: str,
@@ -474,7 +459,6 @@ def _build_project(
         if speak: speak(msg)
         return msg
     except ValueError as e:
-    except (ValueError, RuntimeError) as e:
         msg = f"Planning failed: {e}"
         if speak: speak(msg)
         return msg
@@ -526,20 +510,6 @@ def _build_project(
             except Exception as e:
                 log(f"Failed to write {file_path}: {e}")
                 break
-        try:
-            code = _write_file(
-                file_info=file_info,
-                project_description=description,
-                all_files=files,
-                language=language,
-                project_dir=project_dir,
-                already_written=file_codes,
-            )
-            file_codes[file_path] = code
-            time.sleep(0.4) # Small delay to avoid hitting API limits too fast
-        except Exception as e:
-            log(f"Failed to write {file_path}: {e}")
-            # Continue to next file even if one fails
 
     if not file_codes:
         msg = "I could not write any project files, sir."
@@ -610,17 +580,47 @@ def _build_project(
 
 
 def dev_agent(
-    parameters: dict,
+    *args,
+    parameters: dict = None,
     response=None,
     player=None,
     session_memory=None,
     speak=None,
+    **kwargs,
 ) -> str:
-    p            = parameters or {}
-    description  = p.get("description", "").strip()
-    language     = p.get("language", "python").strip()
-    project_name = p.get("project_name", "").strip()
-    timeout      = int(p.get("timeout", 30))
+    """
+    Robust entry point for DevAgent tool calls. Parses parameter dictionaries,
+    positional payloads, and key aliases sent by Gemini function calls.
+    """
+    payload = {}
+    if isinstance(parameters, dict):
+        payload.update(parameters)
+    if args and isinstance(args[0], dict):
+        payload.update(args[0])
+    payload.update(kwargs)
+
+    description = (
+        payload.get("description")
+        or payload.get("prompt")
+        or payload.get("task")
+        or payload.get("requirement")
+        or payload.get("query")
+        or ""
+    ).strip()
+
+    if not description:
+        for arg in args:
+            if isinstance(arg, str) and arg.strip():
+                description = arg.strip()
+                break
+
+    language = str(payload.get("language", "python")).strip()
+    project_name = str(payload.get("project_name", "")).strip()
+
+    try:
+        timeout = int(payload.get("timeout", 30))
+    except (ValueError, TypeError):
+        timeout = 30
 
     if not description:
         return "Please describe the project you want me to build, sir."
