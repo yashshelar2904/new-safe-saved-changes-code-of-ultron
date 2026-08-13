@@ -2,7 +2,7 @@ import asyncio
 import threading
 import json
 import sys
-import time         # <--- MAKE SURE THIS IS HERE
+import time
 import traceback
 from pathlib import Path
 
@@ -14,6 +14,13 @@ from memory.memory_manager import (
     load_memory, update_memory, format_memory_for_prompt,
     should_extract_memory, extract_memory
 )
+
+# Optional RAG memory import
+try:
+    from memory.rag_memory import recall_memory
+except ImportError:
+    def recall_memory(query: str, top_k: int = 3) -> str:
+        return ""
 
 # Voice worker module
 from voice_worker import VoiceWorker
@@ -495,11 +502,15 @@ class JarvisLive:
                 self.ui.write_log("SYS: Connection not ready yet. Please wait...")
             return
 
+        # Check vector RAG memory for text queries
+        context = recall_memory(text, top_k=3)
+        augmented_text = f"RECALLED MEMORIES:\n{context}\n\nUSER INPUT: {text}" if context else text
+
         async def _send():
             try:
                 self.ui.set_state("THINKING")
                 await self.session.send(
-                    input=text,
+                    input=augmented_text,
                     end_of_turn=True
                 )
             except Exception as e:
@@ -580,6 +591,7 @@ class JarvisLive:
                 )
             ),
         )
+
     async def _execute_tool(self, fc) -> types.FunctionResponse:
         name = fc.name
         args = dict(fc.args or {})
@@ -696,8 +708,8 @@ class JarvisLive:
                 self.speak("Goodbye, sir.")
 
                 def _shutdown():
-                    import time, os
                     time.sleep(1)
+                    import os
                     os._exit(0)
 
                 threading.Thread(target=_shutdown, daemon=True).start()
@@ -890,7 +902,7 @@ class JarvisLive:
                     tg.create_task(self._listen_audio())
                     tg.create_task(self._receive_audio())
                     tg.create_task(self._play_audio())
-                    tg.create_task(self._speaking_watchdog())  # Launch watchdog task
+                    tg.create_task(self._speaking_watchdog())
 
             except Exception as e:
                 print(f"[ALTRON] ⚠️ {e}")
